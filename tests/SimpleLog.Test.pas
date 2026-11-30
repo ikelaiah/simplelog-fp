@@ -96,6 +96,12 @@ type
     procedure Test44_FailedArchiveRaisesWhenConfigured;
     procedure Test45_ColorScopeLevelOnly;
     procedure Test46_InfoTagColor;
+    procedure Test47_UnmovableArchivePreservesArchives;
+    procedure Test48_LockedArchivePreservesArchives;
+    procedure Test49_LockedActiveLogPreservesArchives;
+    procedure Test50_InterruptedArchiveIsRecovered;
+    procedure Test51_TimestampIgnoresLocale;
+    procedure Test52_ClosedConsoleStillWritesFile;
   end;
 
 implementation
@@ -1367,6 +1373,176 @@ begin
   AssertFalse('Whole-line INFO output should keep the default color',
     Pos(#27'[34m', CapturedOutput) > 0);
   {$ENDIF}
+end;
+
+procedure WriteArchiveFixtures(const ALogFile: string);
+begin
+  WriteTextFile(ALogFile, StringOfChar('F', 1500));
+  WriteTextFile(ALogFile + '.1.zip', 'archive one');
+  WriteTextFile(ALogFile + '.2.zip', 'archive two');
+  WriteTextFile(ALogFile + '.3.zip', 'archive three');
+end;
+
+procedure TSimpleLogTest.Test47_UnmovableArchivePreservesArchives;
+var
+  Log: TSimpleLog;
+begin
+  WriteArchiveFixtures(FLogFile);
+  // A directory in the newest slot blocks the new archive on every platform.
+  AssertTrue('Fixture archive should be removed', DeleteFile(FLogFile + '.1.zip'));
+  AssertTrue('Fixture directory should be created', CreateDir(FLogFile + '.1.zip'));
+
+  Log := TSimpleLog.FileLog(FLogFile)
+    .SetMaxFileSize(1024)
+    .SetArchiveLogFiles(True)
+    .SetMaxRotateFiles(3);
+  Log.Info('first blocked write');
+  Log.Info('second blocked write');
+
+  AssertTrue('Archive two should be kept',
+    ReadTextFile(FLogFile + '.2.zip') = 'archive two' + LineEnding);
+  AssertTrue('Archive three should be kept',
+    ReadTextFile(FLogFile + '.3.zip') = 'archive three' + LineEnding);
+  AssertLogContains(FLogFile, StringOfChar('F', 1500));
+  AssertLogContains(FLogFile, 'first blocked write');
+  AssertLogContains(FLogFile, 'second blocked write');
+end;
+
+procedure TSimpleLogTest.Test48_LockedArchivePreservesArchives;
+{$IFDEF WINDOWS}
+var
+  Log: TSimpleLog;
+  LockedArchive: TFileStream;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  WriteArchiveFixtures(FLogFile);
+  Log := TSimpleLog.FileLog(FLogFile)
+    .SetMaxFileSize(1024)
+    .SetArchiveLogFiles(True)
+    .SetMaxRotateFiles(3);
+
+  LockedArchive := TFileStream.Create(FLogFile + '.1.zip', fmOpenRead or fmShareDenyWrite);
+  try
+    Log.Info('first write while locked');
+    Log.Info('second write while locked');
+  finally
+    LockedArchive.Free;
+  end;
+
+  AssertTrue('Archive one should be kept',
+    ReadTextFile(FLogFile + '.1.zip') = 'archive one' + LineEnding);
+  AssertTrue('Archive two should be kept',
+    ReadTextFile(FLogFile + '.2.zip') = 'archive two' + LineEnding);
+  AssertTrue('Archive three should be kept',
+    ReadTextFile(FLogFile + '.3.zip') = 'archive three' + LineEnding);
+  AssertLogContains(FLogFile, 'first write while locked');
+  AssertLogContains(FLogFile, 'second write while locked');
+
+  Log.Info('write after unlock');
+  AssertTrue('Archiving should resume and shift archive one',
+    ReadTextFile(FLogFile + '.2.zip') = 'archive one' + LineEnding);
+  AssertTrue('Archiving should resume and shift archive two',
+    ReadTextFile(FLogFile + '.3.zip') = 'archive two' + LineEnding);
+  AssertFalse('Archiving should drop the oldest archive', FileExists(FLogFile + '.4.zip'));
+  AssertFalse('Archiving should not strand the expired archive',
+    FileExists(FLogFile + '.expired.tmp'));
+  {$ELSE}
+  AssertTrue('Locked-archive behavior is Windows-specific', True);
+  {$ENDIF}
+end;
+
+procedure TSimpleLogTest.Test49_LockedActiveLogPreservesArchives;
+{$IFDEF WINDOWS}
+var
+  Log: TSimpleLog;
+  LockedLog: TFileStream;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  WriteArchiveFixtures(FLogFile);
+  Log := TSimpleLog.FileLog(FLogFile)
+    .SetMaxFileSize(1024)
+    .SetArchiveLogFiles(True)
+    .SetMaxRotateFiles(3);
+
+  LockedLog := TFileStream.Create(FLogFile, fmOpenRead or fmShareDenyNone);
+  try
+    Log.Info('first write while open');
+    Log.Info('second write while open');
+  finally
+    LockedLog.Free;
+  end;
+
+  AssertTrue('Archive one should be kept',
+    ReadTextFile(FLogFile + '.1.zip') = 'archive one' + LineEnding);
+  AssertTrue('Archive three should be kept',
+    ReadTextFile(FLogFile + '.3.zip') = 'archive three' + LineEnding);
+  AssertLogContains(FLogFile, 'first write while open');
+  AssertLogContains(FLogFile, 'second write while open');
+  {$ELSE}
+  AssertTrue('Locked active-log behavior is Windows-specific', True);
+  {$ENDIF}
+end;
+
+procedure TSimpleLogTest.Test50_InterruptedArchiveIsRecovered;
+var
+  Log: TSimpleLog;
+begin
+  // Simulates a crash after the active log was staged but before it was zipped.
+  WriteTextFile(FLogFile + '.archive.tmp', 'entry from before the crash');
+  Log := TSimpleLog.FileLog(FLogFile)
+    .SetMaxFileSize(1024)
+    .SetArchiveLogFiles(True);
+  FillAndRotate(Log, 'after-crash');
+
+  AssertTrue('The interrupted log should be archived, not overwritten',
+    Pos('entry from before the crash', ReadArchivedLog(FLogFile + '.1.zip',
+      FTestDir + PathDelim + 'unzipped', ExtractFileName(FLogFile))) > 0);
+  AssertFalse('The staged log should be removed', FileExists(FLogFile + '.archive.tmp'));
+  AssertLogContains(FLogFile, 'after after-crash');
+end;
+
+procedure TSimpleLogTest.Test51_TimestampIgnoresLocale;
+var
+  Log: TSimpleLog;
+  OriginalSeparator: Char;
+  Line: string;
+begin
+  OriginalSeparator := DefaultFormatSettings.TimeSeparator;
+  DefaultFormatSettings.TimeSeparator := '.';
+  try
+    Log := TSimpleLog.FileLog(FLogFile);
+    Log.Info('locale test');
+  finally
+    DefaultFormatSettings.TimeSeparator := OriginalSeparator;
+  end;
+
+  // [yyyy-mm-dd hh:nn:ss.zzz]
+  Line := ReadTextFile(FLogFile);
+  AssertEquals('Hour separator', ':', Line[15]);
+  AssertEquals('Minute separator', ':', Line[18]);
+  AssertEquals('Millisecond separator', '.', Line[21]);
+end;
+
+procedure TSimpleLogTest.Test52_ClosedConsoleStillWritesFile;
+var
+  Log: TSimpleLog;
+begin
+  // Windows GUI applications start with Output closed.
+  Log := TSimpleLog.Both(FLogFile).SetErrorMode(lemRaise);
+  Close(Output);
+  try
+    Log.Info('written without a console');
+    Log := Log.SetColorMode(ccmAlways);
+    Log.Info('also without a console');
+  finally
+    Assign(Output, '');
+    Rewrite(Output);
+  end;
+
+  AssertLogContains(FLogFile, 'written without a console');
+  AssertLogContains(FLogFile, 'also without a console');
 end;
 
 initialization

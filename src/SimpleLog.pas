@@ -54,9 +54,13 @@ type
     procedure WriteLogEntry(ALevel: TLogLevel; const AMessage: string);
     procedure CheckFileRotation;
     procedure ArchiveActiveLog;
-    function ZipActiveLog(const AZipFileName: string; out AErrorText: string): Boolean;
+    function ZipLog(const ASourceFileName, AZipFileName: string; out AErrorText: string): Boolean;
+    function ShiftArchives(out AFreeSlot: Integer): Boolean;
+    procedure UndoShiftArchives(AFirst, AFreeSlot: Integer);
+    function WriteNewArchive(const AStagedLog: string; out AErrorText: string): Boolean;
     function GetBackupFileName: string;
     function GetArchiveFileName(AIndex: Integer): string;
+    function GetExpiredArchiveFileName: string;
     function EnsureDirectoryExists(const ADir: string): Boolean;
     procedure HandleError(const AOperation, ADetails: string);
     function GetOutputs: TOutputDestinations;
@@ -424,6 +428,10 @@ end;
 procedure TSimpleLog.WriteToConsole(const APrefix, ALevelTag, ASuffix: string;
   ALevel: TLogLevel);
 begin
+  // Windows GUI applications have no console; their Output is closed.
+  if TextRec(Output).Mode = fmClosed then
+    Exit;
+
   if not ShouldUseColors then
     Write(APrefix, ALevelTag, ASuffix)
   else if FColorScope = ccsLine then
@@ -525,7 +533,12 @@ begin
   Result := FLogFile + '.' + IntToStr(AIndex) + '.zip';
 end;
 
-function TSimpleLog.ZipActiveLog(const AZipFileName: string;
+function TSimpleLog.GetExpiredArchiveFileName: string;
+begin
+  Result := FLogFile + '.expired.tmp';
+end;
+
+function TSimpleLog.ZipLog(const ASourceFileName, AZipFileName: string;
   out AErrorText: string): Boolean;
 var
   LogZipper: TZipper;
@@ -537,7 +550,7 @@ begin
     try
       LogZipper.FileName := AZipFileName;
       LogZipper.UseLanguageEncoding := True; // store UTF-8 entry names
-      LogZipper.Entries.AddFileEntry(FLogFile, ExtractFileName(FLogFile));
+      LogZipper.Entries.AddFileEntry(ASourceFileName, ExtractFileName(FLogFile));
       LogZipper.ZipAllFiles;
     finally
       LogZipper.Free;
@@ -549,61 +562,117 @@ begin
   end;
 end;
 
-procedure TSimpleLog.ArchiveActiveLog;
+{ Frees archive slot 1 by moving archives up into the first free slot.
+  When every slot is taken, the oldest archive is set aside, not deleted,
+  so UndoShiftArchives can bring everything back. }
+function TSimpleLog.ShiftArchives(out AFreeSlot: Integer): Boolean;
 var
-  TemporaryArchiveFileName: string;
-  ErrorText: string;
   i: Integer;
 begin
-  // Zip first, so the active log is only cleared once its archive exists.
-  // Archives are numbered newest first: <log>.1.zip ... <log>.<MaxRotateFiles>.zip
-  TemporaryArchiveFileName := FLogFile + '.zip.tmp';
-  if FileExists(TemporaryArchiveFileName) and
-    not SysUtils.DeleteFile(TemporaryArchiveFileName) then
+  Result := False;
+
+  AFreeSlot := 1;
+  while (AFreeSlot < FMaxRotateFiles) and FileExists(GetArchiveFileName(AFreeSlot)) do
+    Inc(AFreeSlot);
+
+  // Left behind only if the oldest archive could not be deleted last time.
+  if FileExists(GetExpiredArchiveFileName) and
+    not SysUtils.DeleteFile(GetExpiredArchiveFileName) then
+    Exit;
+
+  if FileExists(GetArchiveFileName(AFreeSlot)) and
+    not RenameFile(GetArchiveFileName(AFreeSlot), GetExpiredArchiveFileName) then
+    Exit;
+
+  for i := AFreeSlot - 1 downto 1 do
+    if not RenameFile(GetArchiveFileName(i), GetArchiveFileName(i + 1)) then
+    begin
+      UndoShiftArchives(i + 1, AFreeSlot);
+      Exit;
+    end;
+
+  Result := True;
+end;
+
+{ Moves archives AFirst + 1 .. AFreeSlot back down by one. }
+procedure TSimpleLog.UndoShiftArchives(AFirst, AFreeSlot: Integer);
+var
+  i: Integer;
+begin
+  for i := AFirst to AFreeSlot - 1 do
+    RenameFile(GetArchiveFileName(i + 1), GetArchiveFileName(i));
+
+  if FileExists(GetExpiredArchiveFileName) then
+    RenameFile(GetExpiredArchiveFileName, GetArchiveFileName(AFreeSlot));
+end;
+
+{ Builds archive 1 from AStagedLog. On failure, existing archives are restored. }
+function TSimpleLog.WriteNewArchive(const AStagedLog: string;
+  out AErrorText: string): Boolean;
+var
+  TemporaryArchiveFileName: string;
+  FreeSlot: Integer;
+begin
+  Result := False;
+
+  // Shifting is cheap, so do it first: a locked archive fails before any zipping.
+  if not ShiftArchives(FreeSlot) then
   begin
-    HandleError('Unable to archive log file',
-      'the stale temporary archive could not be removed');
+    AErrorText := 'an existing archive could not be moved';
     Exit;
   end;
 
-  if not ZipActiveLog(TemporaryArchiveFileName, ErrorText) then
+  TemporaryArchiveFileName := FLogFile + '.zip.tmp';
+  if FileExists(TemporaryArchiveFileName) and
+    not SysUtils.DeleteFile(TemporaryArchiveFileName) then
+    AErrorText := 'the stale temporary archive could not be removed'
+  else if ZipLog(AStagedLog, TemporaryArchiveFileName, AErrorText) then
+  begin
+    Result := RenameFile(TemporaryArchiveFileName, GetArchiveFileName(1));
+    if not Result then
+      AErrorText := 'the new archive could not be moved into place';
+  end;
+
+  if not Result then
   begin
     SysUtils.DeleteFile(TemporaryArchiveFileName);
+    UndoShiftArchives(1, FreeSlot);
+  end;
+end;
+
+{ Archives are numbered newest first: <log>.1.zip ... <log>.<MaxRotateFiles>.zip }
+procedure TSimpleLog.ArchiveActiveLog;
+var
+  StagedLog: string;
+  ErrorText: string;
+begin
+  // Stage the active log. A staged log that already exists was left by an
+  // interrupted run: archive it now, and the active log on a later write.
+  StagedLog := FLogFile + '.archive.tmp';
+  if not FileExists(StagedLog) and not RenameFile(FLogFile, StagedLog) then
+  begin
+    HandleError('Unable to archive log file',
+      'the active log could not be staged; logging will continue in the active file');
+    Exit;
+  end;
+
+  if not WriteNewArchive(StagedLog, ErrorText) then
+  begin
+    if not FileExists(FLogFile) and not RenameFile(StagedLog, FLogFile) then
+      ErrorText := ErrorText + '; the log remains in ' + StagedLog;
     HandleError('Unable to archive log file',
       ErrorText + '; logging will continue in the active file');
     Exit;
   end;
 
-  if FileExists(GetArchiveFileName(FMaxRotateFiles)) and
-    not SysUtils.DeleteFile(GetArchiveFileName(FMaxRotateFiles)) then
-  begin
-    SysUtils.DeleteFile(TemporaryArchiveFileName);
-    HandleError('Unable to archive log file',
-      'the oldest archive could not be removed; logging will continue in the active file');
-    Exit;
-  end;
-
-  for i := FMaxRotateFiles - 1 downto 1 do
-    if FileExists(GetArchiveFileName(i)) and
-      not RenameFile(GetArchiveFileName(i), GetArchiveFileName(i + 1)) then
-    begin
-      SysUtils.DeleteFile(TemporaryArchiveFileName);
-      HandleError('Unable to archive log file',
-        'an existing archive could not be renumbered; logging will continue in the active file');
-      Exit;
-    end;
-
-  if not RenameFile(TemporaryArchiveFileName, GetArchiveFileName(1)) then
-  begin
-    SysUtils.DeleteFile(TemporaryArchiveFileName);
-    HandleError('Unable to archive log file',
-      'the new archive could not be moved into place; logging will continue in the active file');
-    Exit;
-  end;
-
-  if not SysUtils.DeleteFile(FLogFile) then
+  if not SysUtils.DeleteFile(StagedLog) then
     HandleError('Unable to finish log archiving',
-      'the archived active log could not be removed; it will be archived again on the next rotation');
+      'the archived log could not be removed; it will be archived again on the next rotation');
+
+  if FileExists(GetExpiredArchiveFileName) and
+    not SysUtils.DeleteFile(GetExpiredArchiveFileName) then
+    HandleError('Unable to finish log archiving',
+      'the oldest archive could not be removed; archiving will retry on the next rotation');
 end;
 
 procedure TSimpleLog.WriteToFile(const AMessage: string);
@@ -663,7 +732,8 @@ var
   Suffix: string;
 begin
   // Line shape: [yyyy-mm-dd hh:nn:ss.zzz] [LEVEL] message
-  Prefix := '[' + FormatDateTime('yyyy-mm-dd hh:nn:ss.zzz', Now) + '] ';
+  // The quoted colons are literal; unquoted ones follow the user's locale.
+  Prefix := '[' + FormatDateTime('yyyy-mm-dd hh":"nn":"ss.zzz', Now) + '] ';
   LevelTag := '[' + GetLogLevelStr(ALevel) + ']';
   Suffix := ' ' + AMessage;
 

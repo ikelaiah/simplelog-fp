@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Release [1.1.2] - 2026-11-30
+
+### Fixed
+
+- A locked or unmovable archive no longer causes older archives to be lost.
+  Archives are moved back if rotation fails, and nothing is zipped until they
+  can be moved.
+- A log left staged by an interrupted archive run is archived on the next
+  rotation.
+- `Console` and `Both` no longer raise `File not open` when `Output` is closed,
+  as in Windows GUI applications. Console output is skipped; file output works.
+- Timestamps always use `:` between hours, minutes, and seconds, regardless of
+  the system locale.
+
+### Documentation
+
+- Explained that chained `Set...` calls must be assigned back to the logger.
+
 ## Release [1.1.1] - 2026-11-05
 
 ### Changed

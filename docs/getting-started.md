@@ -91,7 +91,8 @@ end;
   serialized within the process.
 - Configure before sharing when a multi-step configuration chain must be
   observed as one logical change.
-- Use the `Set...` methods for configuration.
+- Use the `Set...` methods for configuration. When chaining, assign the result
+  back: `Log := Log.SetMinLevel(llInfo).SetSilent(False);`
 - Properties such as `LogFile`, `MinLevel`, `ColorMode`, and `ErrorMode` are
   read-only status values.
 - Timestamps use local wall-clock time and do not include a timezone offset.

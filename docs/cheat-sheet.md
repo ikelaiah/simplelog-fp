@@ -119,7 +119,7 @@ Logger := TSimpleLog.Both('application.log')
   .SetColorMode(ccmAuto)
   .SetErrorMode(lemSilent);
 
-// Reconfigure existing logger
+// Reconfigure existing logger (always assign the chain back)
 Logger := Logger
   .SetOutputs([odFile])
   .SetFile('debug.log')

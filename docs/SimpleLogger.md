@@ -67,7 +67,7 @@ mode is active.
 
 ## Configuration
 
-Configuration methods update the record and return it for chaining:
+Configuration methods update the record and return a copy for chaining:
 
 ```pascal
 Log := TSimpleLog.Both('application.log')
@@ -78,6 +78,14 @@ Log := TSimpleLog.Both('application.log')
   .SetSilent(False)
   .SetColorMode(ccmAuto)
   .SetErrorMode(lemSilent);
+```
+
+When chaining, assign the result back. Without `Log :=`, only the first call
+affects `Log`; later calls change a discarded copy:
+
+```pascal
+Log := Log.SetMinLevel(llInfo).SetSilent(False);  // correct
+Log.SetMinLevel(llInfo).SetSilent(False);         // SetSilent has no effect on Log
 ```
 
 Available methods:
@@ -136,6 +144,9 @@ TConsoleColorScope = (ccsLevel, ccsLine);
 On Windows, SimpleLog restores the console attributes that were active before
 each message rather than imposing a hardcoded default.
 
+When `Output` is closed, as in Windows GUI applications, console output is
+skipped without an error.
+
 All console levels currently write to standard `Output`. SimpleLog does not
 route warnings or errors to `StdErr` automatically.
 
@@ -190,19 +201,22 @@ rotate the same file concurrently.
 With `SetArchiveLogFiles(True)`, rotation zips the active file instead of
 renaming it to `.1`:
 
-1. The active file is zipped to `<log>.zip.tmp`.
-2. The oldest archive, `<log>.<MaxRotateFiles>.zip`, is removed.
-3. Remaining archives shift up by one: `.1.zip` becomes `.2.zip`, and so on.
-4. The new archive becomes `<log>.1.zip`.
-5. The active file is removed; the pending write starts a new one.
+1. The active file is renamed to `<log>.archive.tmp`.
+2. Archives shift up by one into the first free number: `.1.zip` becomes
+   `.2.zip`, and so on. If all numbers are taken, the oldest archive is set
+   aside as `<log>.expired.tmp`.
+3. The staged log is zipped to `<log>.zip.tmp`, which becomes `<log>.1.zip`.
+4. The staged log and the expired archive are removed; the pending write starts
+   a new active file.
 
 Each archive holds one entry named after the log file. Archiving runs in the
 calling thread under the logging lock, so the write that triggers it waits for
 the zip to finish.
 
-If any step fails before step 5, the active file is left intact and the error
-follows the `ErrorMode` policy. Archives numbered above `MaxRotateFiles` (for
-example after lowering the limit) are left untouched.
+If a step before step 4 fails, the active file and existing archives are moved
+back and the error follows the `ErrorMode` policy. A staged log left by an
+interrupted run is archived on the next rotation. Archives numbered above
+`MaxRotateFiles` (for example after lowering the limit) are left untouched.
 
 ## Timestamps
 
@@ -212,8 +226,8 @@ The fixed text format is:
 [yyyy-mm-dd hh:nn:ss.zzz] [LEVEL] message
 ```
 
-The timestamp comes from `Now` and represents local wall-clock time. It displays
-milliseconds but does not include a UTC offset or timezone. Wall-clock time can
+The format does not depend on the system locale. The timestamp comes from `Now`
+and represents local wall-clock time. It displays milliseconds but does not include a UTC offset or timezone. Wall-clock time can
 jump when the system clock changes and should not be used as a monotonic
 performance timer.
 

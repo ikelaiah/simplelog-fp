@@ -9,7 +9,7 @@
 [![Lazarus](https://img.shields.io/badge/Lazarus-4.0+-60A5FA.svg)](https://www.lazarus-ide.org/)
 ![Supports Windows](https://img.shields.io/badge/support-Windows-F59E0B?logo=Windows)
 ![Supports Linux](https://img.shields.io/badge/support-Linux-F59E0B?logo=Linux)
-[![Version](https://img.shields.io/badge/version-1.1.1-8B5CF6.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.2-8B5CF6.svg)](CHANGELOG.md)
 ![No Dependencies](https://img.shields.io/badge/dependencies-none-10B981.svg)
 
 > [!Note]
@@ -195,6 +195,14 @@ Log := TSimpleLog.Console
   .SetErrorMode(lemSilent);          // Choose silent or exception behavior
 ```
 
+Each `Set...` method updates the logger and returns a **copy**. When chaining,
+assign the result back; otherwise only the first call takes effect:
+
+```pascal
+Log := Log.SetMinLevel(llInfo).SetSilent(False);  // correct
+Log.SetMinLevel(llInfo).SetSilent(False);         // SetSilent changes a discarded copy
+```
+
 ### 🔧 Read-Only Properties
 ```pascal
 WriteLn(Log.LogFile);                // Current log file path
@@ -321,7 +329,7 @@ SimpleLog-FP/
 
 ## 🧪 Tests
 
-A comprehensive 39-test suite is provided in the `tests/` directory. To run it:
+A 52-test suite is provided in the `tests/` directory. To run it:
 
 - Build the Lazarus test runner:
   ```bash

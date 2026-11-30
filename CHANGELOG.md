@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Release [1.2.0] - 2026-11-30
+
+### Added
+
+- `SetMaxRotateFiles` now also applies to plain backups (`app.log.1` ...
+  `app.log.N`). Without it, plain rotation still keeps one backup.
+- `ccmAuto` respects the [`NO_COLOR`](https://no-color.org) environment variable.
+- Four small examples (`HelloLog`, `FileLogging`, `Rotation`, `FileErrors`)
+  replace `SimpleLogExample`.
+- README output image, and diagrams of the logging path and rotation.
+
+### Changed
+
+- Styled console output pads the level tag so messages line up. Plain output
+  and log files keep the same format.
+- `MaxRotateFiles` reports the limit in effect. Until it is set, that is 1, or
+  10 with zip archiving (previously always 10).
+- Plain and zip rotation share one implementation. Plain rotation now stages
+  files as `<log>.archive.tmp` and `<log>.expired.tmp`.
+- Each write opens the log file once instead of twice.
+- The README, cheat sheet, and manual no longer repeat each other.
+
+### Removed
+
+- The unused manual test program `tests/TestSimpleLog.pas`.
+
 ## Release [1.1.2] - 2026-11-30
 
 ### Fixed

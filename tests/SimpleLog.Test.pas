@@ -25,83 +25,86 @@ type
     procedure TearDown; override;
   published
     { Factory method tests }
-    procedure Test01_ConsoleFactory;
-    procedure Test02_FileLogFactory;
-    procedure Test03_BothFactory;
+    procedure TestConsoleFactory;
+    procedure TestFileLogFactory;
+    procedure TestBothFactory;
     
     { Basic logging tests }
-    procedure Test04_ConsoleLogging;
-    procedure Test05_FileLogging;
-    procedure Test06_BothOutputLogging;
+    procedure TestConsoleLogging;
+    procedure TestFileLogging;
+    procedure TestBothOutputLogging;
     
     { Log level tests }
-    procedure Test07_DebugLevel;
-    procedure Test08_InfoLevel;
-    procedure Test09_WarningLevel;
-    procedure Test10_ErrorLevel;
-    procedure Test11_FatalLevel;
+    procedure TestDebugLevel;
+    procedure TestInfoLevel;
+    procedure TestWarningLevel;
+    procedure TestErrorLevel;
+    procedure TestFatalLevel;
     
     { Configuration tests }
-    procedure Test12_SetMinLevel;
-    procedure Test13_SetMaxFileSize;
-    procedure Test14_SetOutputs;
-    procedure Test15_SetFile;
-    procedure Test16_SetSilent;
+    procedure TestSetMinLevel;
+    procedure TestSetMaxFileSize;
+    procedure TestSetOutputs;
+    procedure TestSetFile;
+    procedure TestSetSilent;
     
     { Method chaining tests }
-    procedure Test17_MethodChaining;
+    procedure TestMethodChaining;
     
     { Format string tests }
-    procedure Test18_FormatStringOverloads;
+    procedure TestFormatStringOverloads;
     
     { File rotation tests }
-    procedure Test19_FileRotation;
+    procedure TestFileRotation;
     
     { Thread safety tests }
-    procedure Test20_ThreadSafety;
+    procedure TestThreadSafety;
     
     { Silent mode tests }
-    procedure Test21_SilentMode;
+    procedure TestSilentMode;
   
     
     { Edge cases }
-    procedure Test22_EmptyMessage;
-    procedure Test23_LargeMessage;
-    procedure Test24_DirectoryCreation;
+    procedure TestEmptyMessage;
+    procedure TestLargeMessage;
+    procedure TestDirectoryCreation;
     
     { Configuration readback tests }
-    procedure Test25_ConfigurationReadback;
+    procedure TestConfigurationReadback;
 
     { Format filtering tests }
-    procedure Test26_FilteredFormatStringDoesNotFormat;
+    procedure TestFilteredFormatStringDoesNotFormat;
 
     { Additional behavior tests }
-    procedure Test27_FormattedOverloadWithLevelFiltering;
-    procedure Test28_MinFileSizeClamp;
-    procedure Test29_LogFormatShape;
-    procedure Test30_InvalidPathDoesNotRaise;
-    procedure Test31_RotationReplacesBoundedBackup;
-    procedure Test32_UseColorsCanBeDisabled;
-    procedure Test33_ColorModes;
-    procedure Test34_RaiseErrorMode;
-    procedure Test35_FailedRotationPreservesLogs;
-    procedure Test36_FailedRotationRaisesWhenConfigured;
-    procedure Test37_RedirectedConsoleColorBehavior;
-    procedure Test38_UnicodeFileLogging;
-    procedure Test39_LockedActiveRotationPreservesLogs;
-    procedure Test40_ArchiveAndColorScopeDefaults;
-    procedure Test41_ArchiveRotationCreatesZip;
-    procedure Test42_ArchiveRotationKeepsNewestArchives;
-    procedure Test43_FailedArchivePreservesLog;
-    procedure Test44_FailedArchiveRaisesWhenConfigured;
-    procedure Test45_ColorScopeLevelOnly;
-    procedure Test46_InfoTagColor;
-    procedure Test47_UnmovableArchivePreservesArchives;
-    procedure Test48_LockedArchivePreservesArchives;
-    procedure Test49_LockedActiveLogPreservesArchives;
-    procedure Test50_InterruptedArchiveIsRecovered;
-    procedure Test51_TimestampIgnoresLocale;
-    procedure Test52_ClosedConsoleStillWritesFile;
+    procedure TestFormattedOverloadWithLevelFiltering;
+    procedure TestMinFileSizeClamp;
+    procedure TestLogFormatShape;
+    procedure TestInvalidPathDoesNotRaise;
+    procedure TestRotationReplacesBoundedBackup;
+    procedure TestUseColorsCanBeDisabled;
+    procedure TestColorModes;
+    procedure TestRaiseErrorMode;
+    procedure TestFailedRotationPreservesLogs;
+    procedure TestFailedRotationRaisesWhenConfigured;
+    procedure TestRedirectedConsoleColorBehavior;
+    procedure TestUnicodeFileLogging;
+    procedure TestLockedActiveRotationPreservesLogs;
+    procedure TestArchiveAndColorScopeDefaults;
+    procedure TestArchiveRotationCreatesZip;
+    procedure TestArchiveRotationKeepsNewestArchives;
+    procedure TestFailedArchivePreservesLog;
+    procedure TestFailedArchiveRaisesWhenConfigured;
+    procedure TestColorScopeLevelOnly;
+    procedure TestInfoTagColor;
+    procedure TestUnmovableArchivePreservesArchives;
+    procedure TestLockedArchivePreservesArchives;
+    procedure TestLockedActiveLogPreservesArchives;
+    procedure TestInterruptedArchiveIsRecovered;
+    procedure TestTimestampIgnoresLocale;
+    procedure TestClosedConsoleStillWritesFile;
+    procedure TestPlainRotationKeepsNewestBackups;
+    procedure TestPlainLinesAreNotPadded;
+    procedure TestStyledLinesAreAligned;
   end;
 
 implementation
@@ -269,7 +272,7 @@ end;
 
 // Factory method tests
 
-procedure TSimpleLogTest.Test01_ConsoleFactory;
+procedure TSimpleLogTest.TestConsoleFactory;
 var
   Log: TSimpleLog;
 begin
@@ -279,7 +282,7 @@ begin
   AssertTrue('Console factory should set debug level', Log.MinLevel = llDebug);
 end;
 
-procedure TSimpleLogTest.Test02_FileLogFactory;
+procedure TSimpleLogTest.TestFileLogFactory;
 var
   Log: TSimpleLog;
 begin
@@ -290,7 +293,7 @@ begin
   AssertTrue('FileLog factory should set debug level', Log.MinLevel = llDebug);
 end;
 
-procedure TSimpleLogTest.Test03_BothFactory;
+procedure TSimpleLogTest.TestBothFactory;
 var
   Log: TSimpleLog;
 begin
@@ -303,7 +306,7 @@ end;
 
 // Basic logging tests
 
-procedure TSimpleLogTest.Test04_ConsoleLogging;
+procedure TSimpleLogTest.TestConsoleLogging;
 var
   Log: TSimpleLog;
 begin
@@ -317,7 +320,7 @@ begin
   AssertTrue('Console logging test completed', True);
 end;
 
-procedure TSimpleLogTest.Test05_FileLogging;
+procedure TSimpleLogTest.TestFileLogging;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -337,7 +340,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test06_BothOutputLogging;
+procedure TSimpleLogTest.TestBothOutputLogging;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -359,7 +362,7 @@ end;
 
 // Log level tests
 
-procedure TSimpleLogTest.Test07_DebugLevel;
+procedure TSimpleLogTest.TestDebugLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -377,7 +380,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test08_InfoLevel;
+procedure TSimpleLogTest.TestInfoLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -395,7 +398,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test09_WarningLevel;
+procedure TSimpleLogTest.TestWarningLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -413,7 +416,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test10_ErrorLevel;
+procedure TSimpleLogTest.TestErrorLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -431,7 +434,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test11_FatalLevel;
+procedure TSimpleLogTest.TestFatalLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -451,7 +454,7 @@ end;
 
 // Configuration tests
 
-procedure TSimpleLogTest.Test12_SetMinLevel;
+procedure TSimpleLogTest.TestSetMinLevel;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -482,7 +485,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test13_SetMaxFileSize;
+procedure TSimpleLogTest.TestSetMaxFileSize;
 var
   Log: TSimpleLog;
   SearchRec: TSearchRec;
@@ -520,7 +523,7 @@ begin
   AssertTrue('File rotation should keep one bounded backup', RotatedFiles <= 2);
 end;
 
-procedure TSimpleLogTest.Test14_SetOutputs;
+procedure TSimpleLogTest.TestSetOutputs;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -538,7 +541,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test15_SetFile;
+procedure TSimpleLogTest.TestSetFile;
 var
   Log: TSimpleLog;
   NewLogFile: string;
@@ -561,7 +564,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test16_SetSilent;
+procedure TSimpleLogTest.TestSetSilent;
 var
   Log: TSimpleLog;
 begin
@@ -580,7 +583,7 @@ end;
 
 // Method chaining tests
 
-procedure TSimpleLogTest.Test17_MethodChaining;
+procedure TSimpleLogTest.TestMethodChaining;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -610,7 +613,7 @@ end;
 
 // Format string tests
 
-procedure TSimpleLogTest.Test18_FormatStringOverloads;
+procedure TSimpleLogTest.TestFormatStringOverloads;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -649,7 +652,7 @@ end;
 
 // File rotation tests
 
-procedure TSimpleLogTest.Test19_FileRotation;
+procedure TSimpleLogTest.TestFileRotation;
 var
   Log: TSimpleLog;
   SearchRec: TSearchRec;
@@ -681,7 +684,7 @@ end;
 
 // Thread safety tests
 
-procedure TSimpleLogTest.Test20_ThreadSafety;
+procedure TSimpleLogTest.TestThreadSafety;
 const
   THREAD_COUNT = 4;
   MESSAGES_PER_THREAD = 50;
@@ -718,7 +721,7 @@ end;
 
 // Silent mode tests
 
-procedure TSimpleLogTest.Test21_SilentMode;
+procedure TSimpleLogTest.TestSilentMode;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -761,7 +764,7 @@ end;
 
 // Edge cases
 
-procedure TSimpleLogTest.Test22_EmptyMessage;
+procedure TSimpleLogTest.TestEmptyMessage;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -781,7 +784,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test23_LargeMessage;
+procedure TSimpleLogTest.TestLargeMessage;
 var
   Log: TSimpleLog;
   LargeMessage: string;
@@ -807,7 +810,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test24_DirectoryCreation;
+procedure TSimpleLogTest.TestDirectoryCreation;
 var
   Log: TSimpleLog;
   DeepPath: string;
@@ -831,7 +834,7 @@ end;
 
 // Property tests
 
-procedure TSimpleLogTest.Test25_ConfigurationReadback;
+procedure TSimpleLogTest.TestConfigurationReadback;
 var
   Log: TSimpleLog;
 begin
@@ -856,7 +859,7 @@ begin
     Log.ErrorMode = lemRaise);
 end;
 
-procedure TSimpleLogTest.Test26_FilteredFormatStringDoesNotFormat;
+procedure TSimpleLogTest.TestFilteredFormatStringDoesNotFormat;
 var
   Log: TSimpleLog;
 begin
@@ -869,7 +872,7 @@ begin
   AssertFalse('Silent formatted message should not create a log file', FileExists(FLogFile));
 end;
 
-procedure TSimpleLogTest.Test27_FormattedOverloadWithLevelFiltering;
+procedure TSimpleLogTest.TestFormattedOverloadWithLevelFiltering;
 var
   Log: TSimpleLog;
 begin
@@ -883,7 +886,7 @@ begin
     Pos('Filtered format 1', ReadTextFile(FLogFile)) > 0);
 end;
 
-procedure TSimpleLogTest.Test28_MinFileSizeClamp;
+procedure TSimpleLogTest.TestMinFileSizeClamp;
 var
   Log: TSimpleLog;
 begin
@@ -892,7 +895,7 @@ begin
     Log.MaxFileSize = 1024);
 end;
 
-procedure TSimpleLogTest.Test29_LogFormatShape;
+procedure TSimpleLogTest.TestLogFormatShape;
 var
   Log: TSimpleLog;
   FileContent: TStringList;
@@ -928,7 +931,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test30_InvalidPathDoesNotRaise;
+procedure TSimpleLogTest.TestInvalidPathDoesNotRaise;
 var
   Log: TSimpleLog;
 begin
@@ -938,7 +941,7 @@ begin
     DirectoryExists(FTestDir));
 end;
 
-procedure TSimpleLogTest.Test31_RotationReplacesBoundedBackup;
+procedure TSimpleLogTest.TestRotationReplacesBoundedBackup;
 var
   Log: TSimpleLog;
   FirstBackup: TStringList;
@@ -987,7 +990,7 @@ begin
   end;
 end;
 
-procedure TSimpleLogTest.Test32_UseColorsCanBeDisabled;
+procedure TSimpleLogTest.TestUseColorsCanBeDisabled;
 var
   Log: TSimpleLog;
 begin
@@ -1001,7 +1004,7 @@ begin
     Log.ColorMode = ccmAlways);
 end;
 
-procedure TSimpleLogTest.Test33_ColorModes;
+procedure TSimpleLogTest.TestColorModes;
 var
   Log: TSimpleLog;
 begin
@@ -1019,7 +1022,7 @@ begin
   AssertTrue('UseColors should be true for always mode', Log.UseColors);
 end;
 
-procedure TSimpleLogTest.Test34_RaiseErrorMode;
+procedure TSimpleLogTest.TestRaiseErrorMode;
 var
   Log: TSimpleLog;
   ErrorRaised: Boolean;
@@ -1041,7 +1044,7 @@ begin
   AssertTrue('Invalid file target should remain intact', DirectoryExists(FTestDir));
 end;
 
-procedure TSimpleLogTest.Test35_FailedRotationPreservesLogs;
+procedure TSimpleLogTest.TestFailedRotationPreservesLogs;
 var
   Log: TSimpleLog;
   ActiveContent: string;
@@ -1053,7 +1056,7 @@ begin
   WriteTextFile(FLogFile, ActiveContent);
   WriteTextFile(FLogFile + '.1', BackupContent);
 
-  TemporaryBackupPath := FLogFile + '.1.tmp';
+  TemporaryBackupPath := FLogFile + '.expired.tmp';
   AssertTrue('Rotation failure fixture directory should be created',
     CreateDir(TemporaryBackupPath));
 
@@ -1066,7 +1069,7 @@ begin
     Pos(BackupContent, ReadTextFile(FLogFile + '.1')) > 0);
 end;
 
-procedure TSimpleLogTest.Test36_FailedRotationRaisesWhenConfigured;
+procedure TSimpleLogTest.TestFailedRotationRaisesWhenConfigured;
 var
   Log: TSimpleLog;
   ActiveContent: string;
@@ -1079,7 +1082,7 @@ begin
   WriteTextFile(FLogFile, ActiveContent);
   WriteTextFile(FLogFile + '.1', BackupContent);
 
-  TemporaryBackupPath := FLogFile + '.1.tmp';
+  TemporaryBackupPath := FLogFile + '.expired.tmp';
   AssertTrue('Rotation failure fixture directory should be created',
     CreateDir(TemporaryBackupPath));
 
@@ -1101,7 +1104,7 @@ begin
     ReadTextFile(FLogFile + '.1') = BackupContent + LineEnding);
 end;
 
-procedure TSimpleLogTest.Test37_RedirectedConsoleColorBehavior;
+procedure TSimpleLogTest.TestRedirectedConsoleColorBehavior;
 var
   Log: TSimpleLog;
   CapturedOutput: string;
@@ -1129,7 +1132,7 @@ begin
   {$ENDIF}
 end;
 
-procedure TSimpleLogTest.Test38_UnicodeFileLogging;
+procedure TSimpleLogTest.TestUnicodeFileLogging;
 const
   UNICODE_MESSAGE = 'Unicode: café — Ελληνικά — 日本語';
 var
@@ -1140,7 +1143,7 @@ begin
   AssertLogContains(FLogFile, UNICODE_MESSAGE);
 end;
 
-procedure TSimpleLogTest.Test39_LockedActiveRotationPreservesLogs;
+procedure TSimpleLogTest.TestLockedActiveRotationPreservesLogs;
 {$IFDEF WINDOWS}
 var
   Log: TSimpleLog;
@@ -1169,7 +1172,7 @@ begin
   AssertTrue('A failed active-file rename should restore the previous backup',
     ReadTextFile(FLogFile + '.1') = BackupContent + LineEnding);
   AssertFalse('A failed active-file rename should not strand a temporary backup',
-    FileExists(FLogFile + '.1.tmp'));
+    FileExists(FLogFile + '.expired.tmp'));
   {$ELSE}
   AssertTrue('Locked active-file rename behavior is Windows-specific', True);
   {$ENDIF}
@@ -1199,16 +1202,19 @@ begin
   DeleteDirectoryTree(AOutputDir);
 end;
 
-procedure TSimpleLogTest.Test40_ArchiveAndColorScopeDefaults;
+procedure TSimpleLogTest.TestArchiveAndColorScopeDefaults;
 var
   Log: TSimpleLog;
 begin
   Log := TSimpleLog.FileLog(FLogFile);
   AssertFalse('Archiving should be off by default', Log.ArchiveLogFiles);
-  AssertEquals('Default archive count', DEFAULT_MAX_ROTATE_FILES, Log.MaxRotateFiles);
+  AssertEquals('Default plain backup count', 1, Log.MaxRotateFiles);
   AssertTrue('Default color scope should be level only', Log.ColorScope = ccsLevel);
 
-  Log := Log.SetArchiveLogFiles(True).SetMaxRotateFiles(3).SetColorScope(ccsLine);
+  Log := Log.SetArchiveLogFiles(True);
+  AssertEquals('Default archive count', DEFAULT_MAX_ROTATE_FILES, Log.MaxRotateFiles);
+
+  Log := Log.SetMaxRotateFiles(3).SetColorScope(ccsLine);
   AssertTrue('Archiving should be enabled', Log.ArchiveLogFiles);
   AssertEquals('Archive count should be configurable', 3, Log.MaxRotateFiles);
   AssertTrue('Color scope should be configurable', Log.ColorScope = ccsLine);
@@ -1218,7 +1224,7 @@ begin
     Log.SetMaxRotateFiles(MAX_ROTATE_FILES + 1).MaxRotateFiles);
 end;
 
-procedure TSimpleLogTest.Test41_ArchiveRotationCreatesZip;
+procedure TSimpleLogTest.TestArchiveRotationCreatesZip;
 var
   Log: TSimpleLog;
   ArchivedText: string;
@@ -1240,7 +1246,7 @@ begin
   AssertTrue('The archive should hold the rotated log', Pos('first-archive ', ArchivedText) > 0);
 end;
 
-procedure TSimpleLogTest.Test42_ArchiveRotationKeepsNewestArchives;
+procedure TSimpleLogTest.TestArchiveRotationKeepsNewestArchives;
 var
   Log: TSimpleLog;
   UnzipDir: string;
@@ -1262,7 +1268,7 @@ begin
   AssertFalse('Archives beyond the limit should be dropped', FileExists(FLogFile + '.3.zip'));
 end;
 
-procedure TSimpleLogTest.Test43_FailedArchivePreservesLog;
+procedure TSimpleLogTest.TestFailedArchivePreservesLog;
 var
   Log: TSimpleLog;
   ActiveContent: string;
@@ -1283,7 +1289,7 @@ begin
   AssertFalse('A failed archive should not create an archive', FileExists(FLogFile + '.1.zip'));
 end;
 
-procedure TSimpleLogTest.Test44_FailedArchiveRaisesWhenConfigured;
+procedure TSimpleLogTest.TestFailedArchiveRaisesWhenConfigured;
 var
   Log: TSimpleLog;
   ActiveContent: string;
@@ -1311,7 +1317,7 @@ begin
     ReadTextFile(FLogFile) = ActiveContent + LineEnding);
 end;
 
-procedure TSimpleLogTest.Test45_ColorScopeLevelOnly;
+procedure TSimpleLogTest.TestColorScopeLevelOnly;
 var
   Log: TSimpleLog;
   CapturedOutput: string;
@@ -1337,7 +1343,7 @@ begin
   {$ENDIF}
 end;
 
-procedure TSimpleLogTest.Test46_InfoTagColor;
+procedure TSimpleLogTest.TestInfoTagColor;
 var
   Log: TSimpleLog;
   CapturedOutput: string;
@@ -1366,7 +1372,7 @@ begin
   AssertTrue('Info output should contain the message', Pos('info color test', CapturedOutput) > 0);
   {$IFDEF UNIX}
   AssertTrue('Level-only output should color the INFO tag blue',
-    Pos(#27'[34m[INFO]'#27'[0m info color test', CapturedOutput) > 0);
+    Pos(#27'[34m[INFO]'#27'[0m    info color test', CapturedOutput) > 0);
 
   Log := Log.SetColorScope(ccsLine);
   CapturedOutput := CaptureInfo;
@@ -1383,7 +1389,7 @@ begin
   WriteTextFile(ALogFile + '.3.zip', 'archive three');
 end;
 
-procedure TSimpleLogTest.Test47_UnmovableArchivePreservesArchives;
+procedure TSimpleLogTest.TestUnmovableArchivePreservesArchives;
 var
   Log: TSimpleLog;
 begin
@@ -1408,7 +1414,7 @@ begin
   AssertLogContains(FLogFile, 'second blocked write');
 end;
 
-procedure TSimpleLogTest.Test48_LockedArchivePreservesArchives;
+procedure TSimpleLogTest.TestLockedArchivePreservesArchives;
 {$IFDEF WINDOWS}
 var
   Log: TSimpleLog;
@@ -1452,7 +1458,7 @@ begin
   {$ENDIF}
 end;
 
-procedure TSimpleLogTest.Test49_LockedActiveLogPreservesArchives;
+procedure TSimpleLogTest.TestLockedActiveLogPreservesArchives;
 {$IFDEF WINDOWS}
 var
   Log: TSimpleLog;
@@ -1485,7 +1491,7 @@ begin
   {$ENDIF}
 end;
 
-procedure TSimpleLogTest.Test50_InterruptedArchiveIsRecovered;
+procedure TSimpleLogTest.TestInterruptedArchiveIsRecovered;
 var
   Log: TSimpleLog;
 begin
@@ -1503,7 +1509,7 @@ begin
   AssertLogContains(FLogFile, 'after after-crash');
 end;
 
-procedure TSimpleLogTest.Test51_TimestampIgnoresLocale;
+procedure TSimpleLogTest.TestTimestampIgnoresLocale;
 var
   Log: TSimpleLog;
   OriginalSeparator: Char;
@@ -1525,7 +1531,7 @@ begin
   AssertEquals('Millisecond separator', '.', Line[21]);
 end;
 
-procedure TSimpleLogTest.Test52_ClosedConsoleStillWritesFile;
+procedure TSimpleLogTest.TestClosedConsoleStillWritesFile;
 var
   Log: TSimpleLog;
 begin
@@ -1543,6 +1549,88 @@ begin
 
   AssertLogContains(FLogFile, 'written without a console');
   AssertLogContains(FLogFile, 'also without a console');
+end;
+
+procedure TSimpleLogTest.TestPlainRotationKeepsNewestBackups;
+var
+  Log: TSimpleLog;
+begin
+  Log := TSimpleLog.FileLog(FLogFile)
+    .SetMaxFileSize(1024)
+    .SetMaxRotateFiles(2);
+  FillAndRotate(Log, 'batch-1');
+  FillAndRotate(Log, 'batch-2');
+  FillAndRotate(Log, 'batch-3');
+
+  AssertTrue('Newest backup should be number 1',
+    Pos('batch-3 ', ReadTextFile(FLogFile + '.1')) > 0);
+  AssertTrue('Older backup should be number 2',
+    Pos('batch-2 ', ReadTextFile(FLogFile + '.2')) > 0);
+  AssertFalse('Backups beyond the limit should be dropped', FileExists(FLogFile + '.3'));
+  AssertEquals('Only the log and two backups should remain', 3,
+    CountMatchingFiles(FLogFile + '*'));
+end;
+
+procedure TSimpleLogTest.TestPlainLinesAreNotPadded;
+var
+  Log: TSimpleLog;
+  CaptureFile: string;
+begin
+  CaptureFile := FTestDir + PathDelim + 'console.log';
+  Log := TSimpleLog.Both(FLogFile).SetColorMode(ccmNever);
+
+  Assign(Output, CaptureFile);
+  Rewrite(Output);
+  try
+    Log.Info('same everywhere');
+  finally
+    Close(Output);
+    Assign(Output, '');
+    Rewrite(Output);
+  end;
+
+  AssertEquals('Plain console lines should match the log file',
+    ReadTextFile(FLogFile), ReadTextFile(CaptureFile));
+  AssertLogContains(FLogFile, '[INFO] same everywhere');
+end;
+
+procedure TSimpleLogTest.TestStyledLinesAreAligned;
+var
+  Log: TSimpleLog;
+  CaptureFile: string;
+  Lines: TStringList;
+  Line: string;
+  i: Integer;
+begin
+  CaptureFile := FTestDir + PathDelim + 'console.log';
+  Log := TSimpleLog.Console.SetColorMode(ccmAlways).SetColorScope(ccsLine);
+
+  Assign(Output, CaptureFile);
+  Rewrite(Output);
+  try
+    Log.Debug('message');
+    Log.Info('message');
+    Log.Warning('message');
+    Log.Error('message');
+    Log.Fatal('message');
+  finally
+    Close(Output);
+    Assign(Output, '');
+    Rewrite(Output);
+  end;
+
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(CaptureFile);
+    AssertEquals('Every level should write one line', 5, Lines.Count);
+    for i := 0 to Lines.Count - 1 do
+    begin
+      Line := Copy(Lines[i], Pos('[2', Lines[i]), MaxInt); // skip any color escape
+      AssertEquals('Message column on line ' + IntToStr(i), 37, Pos('message', Line));
+    end;
+  finally
+    Lines.Free;
+  end;
 end;
 
 initialization

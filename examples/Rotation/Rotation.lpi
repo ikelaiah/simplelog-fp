@@ -11,7 +11,7 @@
         <UseDefaultCompilerOptions Value="True"/>
       </Flags>
       <SessionStorage Value="InProjectDir"/>
-      <Title Value="SimpleLogExample"/>
+      <Title Value="Rotation"/>
       <UseAppBundle Value="False"/>
       <ResourceType Value="res"/>
     </General>
@@ -22,7 +22,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="SimpleLogExample"/>
+            <Filename Value="Rotation"/>
           </Target>
           <SearchPaths>
             <OtherUnitFiles Value="..\..\src"/>
@@ -56,7 +56,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="SimpleLogExample"/>
+            <Filename Value="Rotation"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
@@ -89,7 +89,7 @@
     </RunParams>
     <Units>
       <Unit>
-        <Filename Value="SimpleLogExample.pas"/>
+        <Filename Value="Rotation.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
     </Units>
@@ -98,7 +98,7 @@
     <Version Value="11"/>
     <PathDelim Value="\"/>
     <Target>
-      <Filename Value="SimpleLogExample"/>
+      <Filename Value="Rotation"/>
     </Target>
     <SearchPaths>
       <OtherUnitFiles Value="..\..\src"/>

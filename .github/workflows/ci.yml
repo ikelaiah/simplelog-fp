@@ -62,16 +62,18 @@ jobs:
       - name: Build examples on Windows
         if: runner.os == 'Windows'
         run: |
-          lazbuild --build-mode=Release examples\SimpleLogExample\SimpleLogExample.lpi
-          lazbuild --build-mode=Release examples\ThreadSafeExample\ThreadSafeExample.lpi
+          Get-ChildItem examples\*\*.lpi | ForEach-Object {
+            lazbuild --build-mode=Release $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
 
       - name: Build examples on Ubuntu
         if: runner.os == 'Linux'
         run: |
-          mkdir -p examples/SimpleLogExample/lib/ci
-          fpc -Fu./src -FUexamples/SimpleLogExample/lib/ci examples/SimpleLogExample/SimpleLogExample.pas
-          mkdir -p examples/ThreadSafeExample/lib/ci
-          fpc -Fu./src -FUexamples/ThreadSafeExample/lib/ci examples/ThreadSafeExample/ThreadSafeExample.pas
+          for source in examples/*/*.pas; do
+            mkdir -p "$(dirname "$source")/lib/ci"
+            fpc -Fu./src "-FU$(dirname "$source")/lib/ci" "$source"
+          done
 
       - name: Run tests on Windows
         if: runner.os == 'Windows'

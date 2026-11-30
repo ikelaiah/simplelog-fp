@@ -53,7 +53,12 @@ Log := TSimpleLog.FileLog('app.log')
   .SetMaxFileSize(5 * 1024 * 1024);
 ```
 
-When `app.log` reaches the limit, it is moved to `app.log.1`. SimpleLog keeps only that one backup.
+When `app.log` reaches the limit, it is moved to `app.log.1`. To keep more
+backups, or zip them:
+
+```pascal
+Log := Log.SetMaxRotateFiles(5).SetArchiveLogFiles(True);
+```
 
 ## 7. Control Console Colors
 
@@ -62,7 +67,8 @@ Log := TSimpleLog.Console.SetColorMode(ccmNever);
 ```
 
 The default `ccmAuto` mode uses colors only when `Output` is an interactive
-terminal. Use `ccmAlways` or `ccmNever` to override automatic detection.
+terminal and `NO_COLOR` is not set. Use `ccmAlways` or `ccmNever` to override
+automatic detection.
 
 ## 8. Choose a File Error Policy
 

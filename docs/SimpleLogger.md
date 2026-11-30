@@ -42,8 +42,10 @@ Factory defaults are:
 
 - Minimum level: `llDebug`
 - Maximum file size: 10 MiB
+- Backups: 1 plain file, or 10 zip archives
+- Zip archiving: disabled
 - Silent mode: disabled
-- Console color mode: `ccmAuto`
+- Console color mode: `ccmAuto`, scope `ccsLevel`
 - File error mode: `lemSilent`
 
 ## Logging
@@ -106,8 +108,9 @@ function SetMaxRotateFiles(ACount: Integer): TSimpleLog;
 
 `SetMaxFileSize` clamps values below 1 KiB to 1 KiB.
 
-`SetMaxRotateFiles` clamps to `1..MAX_ROTATE_FILES` (255). The default is
-`DEFAULT_MAX_ROTATE_FILES` (10).
+`SetMaxRotateFiles` sets how many backups to keep, plain or zipped, and clamps
+to `1..MAX_ROTATE_FILES` (255). Until it is called, the limit is 1 plain backup
+or `DEFAULT_MAX_ROTATE_FILES` (10) zip archives.
 
 `SetUseColors` is a convenience API retained for compatibility:
 
@@ -120,11 +123,15 @@ function SetMaxRotateFiles(ACount: Integer): TSimpleLog;
 TConsoleColorMode = (ccmAuto, ccmAlways, ccmNever);
 ```
 
-- `ccmAuto` is the default. Colors are used only when the current `Output` text
-  handle is an interactive terminal.
-- `ccmAlways` requests colors even when output is redirected. On Unix this
+- `ccmAuto` is the default. Output is styled only when the current `Output` text
+  handle is an interactive terminal and the `NO_COLOR` environment variable is
+  unset or empty.
+- `ccmAlways` requests styling even when output is redirected. On Unix this
   writes ANSI escape sequences.
 - `ccmNever` writes plain console text.
+
+Styled output colors the line and pads the level tag so messages line up. Plain
+output matches the log file exactly.
 
 ```pascal
 TConsoleColorScope = (ccsLevel, ccsLine);
@@ -178,45 +185,63 @@ therefore occur after the message has already appeared on the console.
 
 ## File Rotation
 
-When the active file is already at or above `MaxFileSize` before a write:
+A file that has reached `MaxFileSize` is rotated before the next write. Backups
+are numbered newest first: `app.log.1`, `app.log.2`, and so on. With
+`SetArchiveLogFiles(True)` they are zipped: `app.log.1.zip`, `app.log.2.zip`.
 
-1. The previous `.1` backup is staged temporarily when necessary.
-2. The active file is renamed to `.1`.
-3. A new active file is created by the pending write.
-4. The previous staged backup is removed.
+With `SetMaxRotateFiles(3)` and every slot in use:
 
-If rotation cannot safely rename the active file, SimpleLog leaves the active
-file intact. In `lemSilent` mode it continues appending to that file; in
-`lemRaise` mode it raises `ESimpleLogError`.
+```mermaid
+flowchart LR
+  subgraph before["Before"]
+    direction TB
+    b0["app.log (full)"]
+    b1["app.log.1"]
+    b2["app.log.2"]
+    b3["app.log.3"]
+  end
+  subgraph after["After"]
+    direction TB
+    a0["app.log (new)"]
+    a1["app.log.1"]
+    a2["app.log.2"]
+    a3["app.log.3"]
+    gone["deleted"]
+  end
+  b0 --> a1
+  b1 --> a2
+  b2 --> a3
+  b3 --> gone
+```
 
-The size check occurs before writing. A single entry can therefore make the
-active file larger than `MaxFileSize`, and an individual oversized entry can
-produce an oversized backup on the next write.
+1. **Stage**: the active file becomes `<log>.archive.tmp`.
+2. **Shift**: backups move up into the first free number. If all are taken, the
+   oldest is set aside as `<log>.expired.tmp`.
+3. **Store**: the staged log becomes backup 1, moved or zipped. Zips are built as
+   `<log>.zip.tmp`.
+4. **Clean up**: the staged log and the expired backup are deleted.
 
-Rotation is designed for one process. Multiple processes must not write or
-rotate the same file concurrently.
+Nothing is deleted before step 4. If an earlier step fails, files are moved back
+and logging continues in the active file; `lemRaise` raises `ESimpleLogError`
+instead, and that message is not written to the file. A staged log left by an
+interrupted run is stored on the next rotation.
 
-### Zip Archiving
+- One entry can push a file past `MaxFileSize`, because size is checked before
+  writing.
+- Zipping runs in the calling thread under the logging lock, so the triggering
+  write waits for it.
+- Each zip holds one entry named after the log file.
+- Backups numbered above `MaxRotateFiles`, for example after lowering it, are
+  left untouched. So are plain backups after switching to zip, and the reverse.
+- Rotation is designed for one process. Multiple processes must not write or
+  rotate the same file concurrently.
 
-With `SetArchiveLogFiles(True)`, rotation zips the active file instead of
-renaming it to `.1`:
+## Performance
 
-1. The active file is renamed to `<log>.archive.tmp`.
-2. Archives shift up by one into the first free number: `.1.zip` becomes
-   `.2.zip`, and so on. If all numbers are taken, the oldest archive is set
-   aside as `<log>.expired.tmp`.
-3. The staged log is zipped to `<log>.zip.tmp`, which becomes `<log>.1.zip`.
-4. The staged log and the expired archive are removed; the pending write starts
-   a new active file.
-
-Each archive holds one entry named after the log file. Archiving runs in the
-calling thread under the logging lock, so the write that triggers it waits for
-the zip to finish.
-
-If a step before step 4 fails, the active file and existing archives are moved
-back and the error follows the `ErrorMode` policy. A staged log left by an
-interrupted run is archived on the next rotation. Archives numbered above
-`MaxRotateFiles` (for example after lowering the limit) are left untouched.
+The file is opened and closed for every message, so each message is handed
+to the system before the call returns and no logger needs closing. The cost depends on the
+system: where antivirus software scans each open, expect several milliseconds or
+more per message. Use `SetMinLevel` to keep busy loops out of the file.
 
 ## Timestamps
 
@@ -227,9 +252,9 @@ The fixed text format is:
 ```
 
 The format does not depend on the system locale. The timestamp comes from `Now`
-and represents local wall-clock time. It displays milliseconds but does not include a UTC offset or timezone. Wall-clock time can
-jump when the system clock changes and should not be used as a monotonic
-performance timer.
+and represents local wall-clock time. It displays milliseconds but does not
+include a UTC offset or timezone. Wall-clock time can jump when the system clock
+changes and should not be used as a monotonic performance timer.
 
 Messages containing line endings produce multi-line log entries; SimpleLog does
 not escape message content.

@@ -1,7 +1,6 @@
 # Release Checklist
 
-Use this checklist when preparing a SimpleLog-FP release. Replace `1.0.0` and
-`v1.0.0` with the target version for later releases.
+Replace `X.Y.Z` with the target version.
 
 ## Before Release
 
@@ -11,7 +10,7 @@ Use this checklist when preparing a SimpleLog-FP release. Replace `1.0.0` and
   ```
 - Confirm all version surfaces match the target release:
   ```bash
-  rg "1\\.0\\.0|v1\\.0\\.0|Version Major" README.md CHANGELOG.md packages/lazarus/simplelog_fp.lpk
+  rg "X\\.Y\\.Z|Version Major" README.md CHANGELOG.md packages/lazarus/simplelog_fp.lpk
   ```
 - Build the Lazarus test runner:
   ```bash
@@ -26,10 +25,9 @@ Use this checklist when preparing a SimpleLog-FP release. Replace `1.0.0` and
   lazbuild --build-all packages/lazarus/simplelog_fp.lpk
   fpc -Fupackages/lazarus/lib/x86_64-win64 tests/PackageConsumer.pas
   ```
-- Build both examples:
+- Build the examples:
   ```bash
-  lazbuild --build-mode=Release examples/SimpleLogExample/SimpleLogExample.lpi
-  lazbuild --build-mode=Release examples/ThreadSafeExample/ThreadSafeExample.lpi
+  for p in examples/*/*.lpi; do lazbuild --build-mode=Release "$p"; done
   ```
 - Check for whitespace problems:
   ```bash
@@ -43,12 +41,12 @@ Use this checklist when preparing a SimpleLog-FP release. Replace `1.0.0` and
 - Commit the release changes.
 - Create the signed release tag:
   ```bash
-  git tag -s v1.0.0 -m "Release v1.0.0"
+  git tag -s vX.Y.Z -m "Release vX.Y.Z"
   ```
 - Push the commit and tag:
   ```bash
   git push origin main
-  git push origin v1.0.0
+  git push origin vX.Y.Z
   ```
 - Create the GitHub release from the `CHANGELOG.md` entry.
 

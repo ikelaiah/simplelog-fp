@@ -11,6 +11,7 @@
 ![Supports Linux](https://img.shields.io/badge/support-Linux-F59E0B?logo=Linux)
 [![Version](https://img.shields.io/badge/version-1.2.0-8B5CF6.svg)](CHANGELOG.md)
 ![No Dependencies](https://img.shields.io/badge/dependencies-none-10B981.svg)
+[![Part of FP Toolkit](https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg)](https://ikelaiah.github.io/fp-toolkit/)
 
 Console and file logging for Free Pascal, in one unit you can learn in five minutes.
 
